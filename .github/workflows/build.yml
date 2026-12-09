@@ -22,7 +22,16 @@ jobs:
         run: brew install xcodegen
 
       - name: 生成 Xcode 项目
-        run: xcodegen generate --spec project.yml
+        run: xcodegen generate --spec project.yml 2>&1 | tee xcodegen.log
+
+      - name: 上传日志（失败时排查用）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-error-log
+          path: |
+            xcodegen.log
+            *.log
 
       - name: 查看可用的 SDK 与 Scheme
         run: |
