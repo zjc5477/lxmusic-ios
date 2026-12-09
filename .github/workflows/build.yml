@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14   # 自带 Xcode 15+，支持 iOS 17 SDK
+    runs-on: macos-latest   # 自带 Xcode，支持 iOS 17 SDK
     steps:
       - name: Checkout 代码
         uses: actions/checkout@v4
