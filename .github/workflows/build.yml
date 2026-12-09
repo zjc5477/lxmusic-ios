@@ -1,0 +1,54 @@
+name: Build iOS IPA
+
+# 触发方式：手动、推送到 main、或创建 tag
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-14   # 自带 Xcode 15+，支持 iOS 17 SDK
+    steps:
+      - name: Checkout 代码
+        uses: actions/checkout@v4
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 项目
+        run: xcodegen generate --spec project.yml
+
+      - name: 查看可用的 SDK 与 Scheme
+        run: |
+          xcodebuild -list -project LXMusic.xcodeproj
+          xcodebuild -showsdks
+
+      - name: 编译（未签名，用于导出后自签/TrollStore）
+        run: |
+          xcodebuild clean archive \
+            -project LXMusic.xcodeproj \
+            -scheme LXMusic \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$PWD/build/LXMusic.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE_SPECIFIER=""
+
+      - name: 导出 IPA
+        run: |
+          mkdir -p Payload
+          cp -R "$PWD/build/LXMusic.xcarchive/Products/Applications/LXMusic.app" Payload/
+          zip -qry LXMusic-unsigned.ipa Payload
+          echo "IPA 大小："
+          ls -lh LXMusic-unsigned.ipa
+
+      - name: 上传 IPA 制品
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXMusic-unsigned-IPA
+          path: LXMusic-unsigned.ipa
+          retention-days: 90

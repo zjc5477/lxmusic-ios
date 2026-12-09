@@ -1,0 +1,39 @@
+# XcodeGen 项目描述 —— CI 里用 xcodegen generate 生成 .xcodeproj
+# 避免手写复杂的 pbxproj 文件
+name: LXMusic
+options:
+  bundleIdPrefix: com.lxmusic
+  deploymentTarget:
+    iOS: "17.0"
+  generateInfoPlist: true
+
+settings:
+  configs:
+    Release:
+      SWIFT_VERSION: "5.9"
+      CODE_SIGNING_ALLOWED: NO
+      CODE_SIGNING_REQUIRED: NO
+      IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+
+targets:
+  LXMusic:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - Sources
+    info:
+      properties:
+        CFBundleDisplayName: 洛雪音乐
+        CFBundleName: LXMusic
+        UILaunchScreen: {}
+        UIBackgroundModes:
+          - audio
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+        UIApplicationSupportsIndirectInputEvents: true
+    settings:
+      configs:
+        Release:
+          CODE_SIGNING_ALLOWED: NO
+          CODE_SIGNING_REQUIRED: NO
