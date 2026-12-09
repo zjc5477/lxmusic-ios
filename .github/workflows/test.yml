@@ -1,0 +1,13 @@
+name: Test Workflow
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 测试输出
+        run: echo "Hello from GitHub Actions"
