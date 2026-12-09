@@ -24,19 +24,21 @@ jobs:
       - name: 生成 Xcode 项目
         run: xcodegen generate --spec project.yml 2>&1 | tee xcodegen.log
 
-      - name: 上传日志（失败时排查用）
-        if: failure()
+      - name: 上传日志（排查用）
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-error-log
           path: |
             xcodegen.log
-            *.log
+            xcodebuild-list.log
+          if-no-files-found: ignore
 
       - name: 查看可用的 SDK 与 Scheme
+        continue-on-error: true
         run: |
-          xcodebuild -list -project LXMusic.xcodeproj
-          xcodebuild -showsdks
+          xcodebuild -list -project LXMusic.xcodeproj 2>&1 | tee xcodebuild-list.log
+          xcodebuild -showsdks 2>&1 | tee -a xcodebuild-list.log
 
       - name: 编译（未签名）
         run: |
