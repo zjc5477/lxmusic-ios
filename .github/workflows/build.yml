@@ -1,18 +1,22 @@
 name: Build iOS IPA
 
-# 触发方式：手动、推送到 main、或创建 tag
 on:
   workflow_dispatch:
   push:
     branches: [main]
-  pull_request:
 
 jobs:
   build:
-    runs-on: macos-latest   # 自带 Xcode，支持 iOS 17 SDK
+    runs-on: macos-latest
     steps:
-      - name: Checkout 代码
-        uses: actions/checkout@v4
+      # 仓库是 SHA-256 格式，actions/checkout@v4 不兼容，改为直接下载源码压缩包
+      - name: 下载源码
+        run: |
+          curl -L "https://github.com/zjc5477/lxmusic-ios/archive/refs/heads/main.tar.gz" -o src.tar.gz
+          tar xzf src.tar.gz
+          cp -R lxmusic-ios-main/. .
+          rm -rf lxmusic-ios-main src.tar.gz
+          ls -la
 
       - name: 安装 XcodeGen
         run: brew install xcodegen
@@ -25,7 +29,7 @@ jobs:
           xcodebuild -list -project LXMusic.xcodeproj
           xcodebuild -showsdks
 
-      - name: 编译（未签名，用于导出后自签/TrollStore）
+      - name: 编译（未签名）
         run: |
           xcodebuild clean archive \
             -project LXMusic.xcodeproj \
@@ -43,7 +47,6 @@ jobs:
           mkdir -p Payload
           cp -R "$PWD/build/LXMusic.xcarchive/Products/Applications/LXMusic.app" Payload/
           zip -qry LXMusic-unsigned.ipa Payload
-          echo "IPA 大小："
           ls -lh LXMusic-unsigned.ipa
 
       - name: 上传 IPA 制品
