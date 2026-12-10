@@ -31,7 +31,10 @@ jobs:
           find . -name "*.xcodeproj" -print
           echo "===== xcodegen 输出 ====="
           cat xcodegen.log
-          if [ $STATUS -ne 0 ]; then echo "::error::xcodegen 失败，退出码 $STATUS"; exit $STATUS; fi
+          if [ $STATUS -ne 0 ]; then
+            while IFS= read -r line; do echo "::error::$line"; done < xcodegen.log
+            exit $STATUS
+          fi
           # 把项目路径写到 env 文件供后续步骤使用
           PROJ=$(find . -name "*.xcodeproj" -print -quit)
           echo "找到项目: [$PROJ]"
