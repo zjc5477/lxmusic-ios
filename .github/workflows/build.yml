@@ -22,7 +22,11 @@ jobs:
         run: brew install xcodegen
 
       - name: 生成 Xcode 项目
-        run: xcodegen generate --spec project.yml 2>&1 | tee xcodegen.log
+        run: |
+          xcodegen generate --spec project.yml 2>&1 | tee xcodegen.log
+          echo "===== 生成的项目文件 ====="
+          find . -maxdepth 2 -name "*.xcodeproj" -print
+          ls -la
 
       - name: 上传日志（排查用）
         if: always()
@@ -37,14 +41,18 @@ jobs:
       - name: 查看可用的 SDK 与 Scheme
         continue-on-error: true
         run: |
-          xcodebuild -list -project LXMusic.xcodeproj 2>&1 | tee xcodebuild-list.log
+          PROJ=$(find . -maxdepth 2 -name "*.xcodeproj" -print -quit)
+          echo "项目文件: $PROJ"
+          xcodebuild -list -project "$PROJ" 2>&1 | tee xcodebuild-list.log
           xcodebuild -showsdks 2>&1 | tee -a xcodebuild-list.log
 
       - name: 编译（未签名）
         run: |
           set +e
+          PROJ=$(find . -maxdepth 2 -name "*.xcodeproj" -print -quit)
+          echo "使用项目: $PROJ"
           xcodebuild clean archive \
-            -project LXMusic.xcodeproj \
+            -project "$PROJ" \
             -scheme LXMusic \
             -configuration Release \
             -sdk iphoneos \
@@ -63,8 +71,10 @@ jobs:
 
       - name: 导出 IPA
         run: |
+          APP=$(find "$PWD/build/LXMusic.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" -print -quit)
+          echo "App 路径: $APP"
           mkdir -p Payload
-          cp -R "$PWD/build/LXMusic.xcarchive/Products/Applications/LXMusic.app" Payload/
+          cp -R "$APP" Payload/
           zip -qry LXMusic-unsigned.ipa Payload
           ls -lh LXMusic-unsigned.ipa
 
