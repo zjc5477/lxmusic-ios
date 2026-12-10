@@ -17,59 +17,20 @@ jobs:
           mv lxmusic-ios-main/* .
           mv lxmusic-ios-main/.[!.]* . 2>/dev/null || true
           rm -rf lxmusic-ios-main src.tar.gz
-          echo "===== 验证关键文件 ====="
+          echo "===== 关键文件验证 ====="
           ls -la
-          echo "--- Sources ---"
-          ls -la Sources/
-          echo "--- project.yml ---"
-          cat project.yml
+          ls -la LXMusic.xcodeproj/
+          echo "::notice::Swift 文件数: $(find Sources -name '*.swift' | wc -l)"
 
-      - name: 安装 XcodeGen
-        run: brew install xcodegen
-
-      - name: 生成 Xcode 项目
-        run: |
-          xcodegen generate --spec project.yml 2>&1 | tee xcodegen.log
-          STATUS=${PIPESTATUS[0]}
-          echo "===== 当前目录内容 ====="
-          ls -la
-          echo "===== 查找所有 xcodeproj ====="
-          find . -name "*.xcodeproj" -print
-          echo "===== xcodegen 输出 ====="
-          cat xcodegen.log
-          if [ $STATUS -ne 0 ]; then
-            while IFS= read -r line; do echo "::error::$line"; done < xcodegen.log
-            exit $STATUS
-          fi
-          # 把项目路径写到 env 文件供后续步骤使用
-          PROJ=$(find . -name "*.xcodeproj" -print -quit)
-          echo "找到项目: [$PROJ]"
-          if [ -z "$PROJ" ]; then echo "::error::未找到生成的 .xcodeproj 文件"; exit 1; fi
-          echo "PROJ=$PROJ" >> $GITHUB_ENV
-
-      - name: 上传日志（排查用）
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-error-log
-          path: |
-            xcodegen.log
-            xcodebuild-list.log
-          if-no-files-found: ignore
-
-      - name: 查看可用的 SDK 与 Scheme
+      - name: 查看 Scheme
         continue-on-error: true
-        run: |
-          echo "项目文件: $PROJ"
-          xcodebuild -list -project "$PROJ" 2>&1 | tee xcodebuild-list.log
-          xcodebuild -showsdks 2>&1 | tee -a xcodebuild-list.log
+        run: xcodebuild -list -project LXMusic.xcodeproj 2>&1 | tee xcodebuild-list.log
 
       - name: 编译（未签名）
         run: |
           set +e
-          echo "使用项目: $PROJ"
           xcodebuild clean archive \
-            -project "$PROJ" \
+            -project LXMusic.xcodeproj \
             -scheme LXMusic \
             -configuration Release \
             -sdk iphoneos \
@@ -81,8 +42,7 @@ jobs:
           STATUS=${PIPESTATUS[0]}
           if [ $STATUS -ne 0 ]; then
             echo "编译失败，退出码: $STATUS"
-            echo "===== 错误详情 ====="
-            grep -E "error:|fatal error|FAILURE|No such|not found|requires|CodeSign" build.log | tail -25 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "error:|fatal error|FAILURE|No such|not found|cannot|unable" build.log | tail -25 | while IFS= read -r line; do echo "::error::$line"; done
             exit $STATUS
           fi
 
