@@ -14,9 +14,15 @@ jobs:
         run: |
           curl -L "https://github.com/zjc5477/lxmusic-ios/archive/refs/heads/main.tar.gz" -o src.tar.gz
           tar xzf src.tar.gz
-          cp -R lxmusic-ios-main/. .
+          mv lxmusic-ios-main/* .
+          mv lxmusic-ios-main/.[!.]* . 2>/dev/null || true
           rm -rf lxmusic-ios-main src.tar.gz
+          echo "===== 验证关键文件 ====="
           ls -la
+          echo "--- Sources ---"
+          ls -la Sources/
+          echo "--- project.yml ---"
+          cat project.yml
 
       - name: 安装 XcodeGen
         run: brew install xcodegen

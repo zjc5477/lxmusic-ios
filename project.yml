@@ -10,7 +10,7 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     sources:
-      - Sources
+      - path: Sources
     info:
       properties:
         CFBundleDisplayName: 洛雪音乐
