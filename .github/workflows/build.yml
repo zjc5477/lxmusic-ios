@@ -24,9 +24,19 @@ jobs:
       - name: 生成 Xcode 项目
         run: |
           xcodegen generate --spec project.yml 2>&1 | tee xcodegen.log
-          echo "===== 生成的项目文件 ====="
-          find . -maxdepth 2 -name "*.xcodeproj" -print
+          STATUS=${PIPESTATUS[0]}
+          echo "===== 当前目录内容 ====="
           ls -la
+          echo "===== 查找所有 xcodeproj ====="
+          find . -name "*.xcodeproj" -print
+          echo "===== xcodegen 输出 ====="
+          cat xcodegen.log
+          if [ $STATUS -ne 0 ]; then echo "::error::xcodegen 失败，退出码 $STATUS"; exit $STATUS; fi
+          # 把项目路径写到 env 文件供后续步骤使用
+          PROJ=$(find . -name "*.xcodeproj" -print -quit)
+          echo "找到项目: [$PROJ]"
+          if [ -z "$PROJ" ]; then echo "::error::未找到生成的 .xcodeproj 文件"; exit 1; fi
+          echo "PROJ=$PROJ" >> $GITHUB_ENV
 
       - name: 上传日志（排查用）
         if: always()
@@ -41,7 +51,6 @@ jobs:
       - name: 查看可用的 SDK 与 Scheme
         continue-on-error: true
         run: |
-          PROJ=$(find . -maxdepth 2 -name "*.xcodeproj" -print -quit)
           echo "项目文件: $PROJ"
           xcodebuild -list -project "$PROJ" 2>&1 | tee xcodebuild-list.log
           xcodebuild -showsdks 2>&1 | tee -a xcodebuild-list.log
@@ -49,7 +58,6 @@ jobs:
       - name: 编译（未签名）
         run: |
           set +e
-          PROJ=$(find . -maxdepth 2 -name "*.xcodeproj" -print -quit)
           echo "使用项目: $PROJ"
           xcodebuild clean archive \
             -project "$PROJ" \
