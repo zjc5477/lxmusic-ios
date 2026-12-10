@@ -42,6 +42,7 @@ jobs:
 
       - name: 编译（未签名）
         run: |
+          set +e
           xcodebuild clean archive \
             -project LXMusic.xcodeproj \
             -scheme LXMusic \
@@ -51,7 +52,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            PROVISIONING_PROFILE_SPECIFIER=""
+            PROVISIONING_PROFILE_SPECIFIER="" 2>&1 | tee build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ $STATUS -ne 0 ]; then
+            echo "编译失败，退出码: $STATUS"
+            echo "===== 错误详情 ====="
+            grep -E "error:|fatal error|FAILURE|No such|not found|requires|CodeSign" build.log | tail -25 | while IFS= read -r line; do echo "::error::$line"; done
+            exit $STATUS
+          fi
 
       - name: 导出 IPA
         run: |
